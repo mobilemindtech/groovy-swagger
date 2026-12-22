@@ -32,10 +32,6 @@ class SwaggerController {
         }
     }
 
-    def internal() {
-        header("Access-Control-Allow-Origin", request.getHeader('Origin'))
-        render(status: 200, contentType: "application/json", text: Json.mapper().writeValueAsString(SwaggerApi.apis))
-    }
 
     def assets(){
         String file = request.requestURL.toString().split("/").last()
@@ -110,6 +106,8 @@ class SwaggerController {
         if(!configPackage){
             throw new RuntimeException("Configuration 'grails.plugins.swagger.package' not found")
         }
+
+        log.info "load config from class $configClassStr package $configPackage"
 
         try {
             return Tuple.tuple(Class.forName(configClassStr), configPackage)

@@ -29,6 +29,7 @@ import io.gswagger.annotations.ApiServers
 import io.gswagger.annotations.SecurityType
 
 import java.lang.annotation.Annotation
+import java.lang.reflect.AnnotatedElement
 import java.lang.reflect.Field
 import java.lang.reflect.ParameterizedType
 import java.lang.reflect.Type
@@ -131,15 +132,9 @@ class OpenApiService {
         }
     }
 
-    private <T extends Annotation> List<T> mergeAnnotations(Class type, Class<T> ann, Class<? extends  Annotation> annList) {
-        def items = type.getAnnotationsByType(ann).toList()
-        items.addAll(type.getAnnotation(annList)?.value() ?: [])
-        items
-    }
-
-    private <T extends Annotation> List<T> mergeAnnotations(Field field, Class<T> ann, Class<? extends  Annotation> annList) {
-        def items = field.getAnnotationsByType(ann).toList()
-        items.addAll(field.getAnnotation(annList)?.value() ?: [])
+    private <T extends Annotation> List<T> mergeAnnotations(AnnotatedElement element, Class<T> ann, Class<? extends  Annotation> annList) {
+        def items = element.getAnnotationsByType(ann).toList()
+        items.addAll(element.getAnnotation(annList)?.value() ?: [])
         items
     }
 
@@ -162,7 +157,9 @@ class OpenApiService {
 
         def globalContents = resource.contents() ?: config.contents()
 
-        ctrl.declaredFields.findAll { it.isAnnotationPresent(ApiOperation) }.each { field ->
+        // actions as closures (def show = {}) or as methods (def show() {})
+        List<AnnotatedElement> actions = (ctrl.declaredFields.toList() + ctrl.declaredMethods.toList())
+        actions.findAll { it.isAnnotationPresent(ApiOperation) }.each { field ->
             def action = field.getAnnotation(ApiOperation) as ApiOperation
 
             def securities = mergeAnnotations(field, ApiSecurity, ApiSecurities)
@@ -498,6 +495,8 @@ class OpenApiService {
             default:
 
                 if(Collection.isAssignableFrom(type)) return "array"
+
+                if(Map.isAssignableFrom(type)) return "object"
 
                 if(onlySimpleType) return "object"
 
